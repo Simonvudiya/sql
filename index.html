@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQL for Data Analysis · Study Notes</title>
+  <style>
+    /* ----- CSS Variables & Reset ----- */
+    :root {
+      --bg: #f8f6f3;
+      --surface: #ffffff;
+      --text: #1e1e2a;
+      --text-light: #3e3e4a;
+      --muted: #6b6b7a;
+      --accent: #1f6f8b;
+      --accent-light: #e3f0f7;
+      --border: #d8d4d0;
+      --shadow: 0 4px 12px rgba(0,0,0,0.05);
+      --radius: 10px;
+      --font: 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+      --nav-width: 260px;
+      --nav-bg: #1e2a36;
+      --nav-text: #e8e6e0;
+      --nav-hover: #2a3a4a;
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ----- Navigation (sidebar) ----- */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: var(--nav-width);
+      height: 100vh;
+      background: var(--nav-bg);
+      color: var(--nav-text);
+      overflow-y: auto;
+      padding: 1.5rem 1rem;
+      z-index: 1000;
+      transition: transform 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    nav .nav-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      margin-bottom: 0.75rem;
+    }
+    nav .nav-title small {
+      display: block;
+      font-weight: 400;
+      font-size: 0.8rem;
+      opacity: 0.7;
+      margin-top: 0.2rem;
+    }
+    nav a {
+      display: block;
+      color: rgba(255,255,255,0.75);
+      text-decoration: none;
+      padding: 0.4rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      transition: background 0.15s, color 0.15s;
+    }
+    nav a:hover {
+      background: var(--nav-hover);
+      color: #fff;
+    }
+    nav a.active {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 500;
+    }
+    nav .nav-section {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.5;
+      padding: 0.6rem 0.6rem 0.2rem;
+      margin-top: 0.25rem;
+      pointer-events: none;
+    }
+    nav .nav-indent {
+      padding-left: 1.2rem;
+      font-size: 0.85rem;
+    }
+
+    /* ----- Main content ----- */
+    main {
+      margin-left: var(--nav-width);
+      flex: 1;
+      padding: 2rem 2.5rem 4rem;
+      max-width: 1000px;
+    }
+
+    /* ----- Typography & Components ----- */
+    h1 {
+      font-size: 2.4rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.25rem;
+      color: var(--text);
+    }
+    .subtitle {
+      font-size: 1.1rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+      border-left: 4px solid var(--accent);
+      padding-left: 1rem;
+    }
+    h2 {
+      font-size: 1.8rem;
+      font-weight: 600;
+      margin-top: 2.8rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.3rem;
+      border-bottom: 2px solid var(--border);
+    }
+    h3 {
+      font-size: 1.3rem;
+      font-weight: 600;
+      margin-top: 2rem;
+      margin-bottom: 0.75rem;
+      color: var(--text-light);
+    }
+    h4 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-top: 1.5rem;
+      margin-bottom: 0.4rem;
+    }
+    p {
+      margin-bottom: 1rem;
+    }
+    ul, ol {
+      margin: 0.5rem 0 1.2rem 1.8rem;
+    }
+    li {
+      margin-bottom: 0.3rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.2rem 0;
+      font-size: 0.9rem;
+      background: var(--surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    th {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      padding: 0.6rem 0.8rem;
+      text-align: left;
+    }
+    td {
+      padding: 0.6rem 0.8rem;
+      border-bottom: 1px solid var(--border);
+    }
+    tr:last-child td {
+      border-bottom: none;
+    }
+    tr:nth-child(even) td {
+      background: #fcfbf9;
+    }
+    code {
+      font-family: var(--mono);
+      background: #f0ede8;
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.85em;
+      color: #1e3a47;
+    }
+    pre {
+      background: #1e2a36;
+      color: #e8e6e0;
+      padding: 1.2rem 1.5rem;
+      border-radius: var(--radius);
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      line-height: 1.6;
+      margin: 1.2rem 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    pre code {
+      background: transparent;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+    blockquote {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-light);
+      padding: 0.6rem 1.2rem;
+      margin: 1rem 0;
+      border-radius: 0 var(--radius) var(--radius) 0;
+      font-style: italic;
+    }
+    .callout {
+      border-left: 4px solid #e67e22;
+      background: #fef9f0;
+      padding: 0.6rem 1.2rem;
+      margin: 1rem 0;
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+    .callout.warning {
+      border-left-color: #c0392b;
+      background: #fdf0ed;
+    }
+    .callout.tip {
+      border-left-color: #2e86c1;
+      background: #eaf4fa;
+    }
+    .callout.takeaway {
+      border-left-color: #27ae60;
+      background: #eafaf1;
+    }
+    .callout strong {
+      display: inline-block;
+      margin-right: 0.3rem;
+    }
+    .inline-code {
+      font-family: var(--mono);
+      background: #f0ede8;
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.85em;
+    }
+    .section-anchor {
+      scroll-margin-top: 1.5rem;
+    }
+
+    /* ----- "What's inside" grid ----- */
+    .inside-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0 2rem;
+    }
+    .inside-grid a {
+      display: block;
+      background: var(--surface);
+      padding: 1rem 1.2rem;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 500;
+      transition: transform 0.1s, box-shadow 0.15s;
+      border-left: 4px solid var(--accent);
+    }
+    .inside-grid a:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+    }
+    .inside-grid a small {
+      display: block;
+      font-weight: 400;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    /* ----- Mobile hamburger ----- */
+    .menu-toggle {
+      display: none;
+      position: fixed;
+      top: 0.8rem;
+      left: 0.8rem;
+      z-index: 1100;
+      background: var(--nav-bg);
+      color: #fff;
+      border: none;
+      font-size: 1.8rem;
+      padding: 0.2rem 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+      line-height: 1.4;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .menu-toggle:focus {
+      outline: 2px solid var(--accent-light);
+    }
+
+    /* ----- Responsive ----- */
+    @media (max-width: 820px) {
+      nav {
+        transform: translateX(-100%);
+        width: 280px;
+      }
+      nav.open {
+        transform: translateX(0);
+      }
+      .menu-toggle {
+        display: block;
+      }
+      main {
+        margin-left: 0;
+        padding: 1.5rem 1.2rem 3rem;
+      }
+      h1 {
+        font-size: 1.8rem;
+      }
+      .subtitle {
+        font-size: 1rem;
+      }
+      h2 {
+        font-size: 1.5rem;
+      }
+      h3 {
+        font-size: 1.15rem;
+      }
+      .inside-grid {
+        grid-template-columns: 1fr;
+      }
+      table {
+        font-size: 0.8rem;
+      }
+      th, td {
+        padding: 0.4rem 0.5rem;
+      }
+      pre {
+        padding: 0.8rem 1rem;
+        font-size: 0.75rem;
+      }
+    }
+    @media (max-width: 480px) {
+      main {
+        padding: 1rem 0.8rem 2.5rem;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      .subtitle {
+        font-size: 0.95rem;
+        padding-left: 0.6rem;
+      }
+      h2 {
+        font-size: 1.3rem;
+      }
+    }
+
+    /* ----- Footer ----- */
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <!-- Mobile toggle -->
+  <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation">☰</button>
+
+  <!-- Navigation sidebar -->
+  <nav id="navbar">
+    <div class="nav-title">
+      SQL for Data Analysis
+      <small>Study Notes · Ch 1–3</small>
+    </div>
+
+    <a href="#top" class="active">Top</a>
+    <div class="nav-section">Contents</div>
+    <a href="#inside" class="nav-indent">What's inside</a>
+
+    <div class="nav-section">Chapter 1</div>
+    <a href="#ch1" class="nav-indent">Analysis with SQL</a>
+    <a href="#ch1-what-is" class="nav-indent" style="padding-left:2rem;">What is data analysis?</a>
+    <a href="#ch1-why-sql" class="nav-indent" style="padding-left:2rem;">Why SQL?</a>
+    <a href="#ch1-benefits" class="nav-indent" style="padding-left:2rem;">Benefits of SQL</a>
+    <a href="#ch1-sql-vs" class="nav-indent" style="padding-left:2rem;">SQL vs. R / Python</a>
+    <a href="#ch1-workflow" class="nav-indent" style="padding-left:2rem;">SQL in the analysis workflow</a>
+    <a href="#ch1-db-types" class="nav-indent" style="padding-left:2rem;">Database types</a>
+
+    <div class="nav-section">Chapter 2</div>
+    <a href="#ch2" class="nav-indent">Preparing Data for Analysis</a>
+    <a href="#ch2-data-types" class="nav-indent" style="padding-left:2rem;">Types of data</a>
+    <a href="#ch2-sql-review" class="nav-indent" style="padding-left:2rem;">SQL query structure — quick review</a>
+    <a href="#ch2-profiling" class="nav-indent" style="padding-left:2rem;">Profiling data</a>
+    <a href="#ch2-quality" class="nav-indent" style="padding-left:2rem;">Data quality checks</a>
+    <a href="#ch2-cleaning" class="nav-indent" style="padding-left:2rem;">Data cleaning</a>
+    <a href="#ch2-shaping" class="nav-indent" style="padding-left:2rem;">Shaping data</a>
+
+    <div class="nav-section">Chapter 3</div>
+    <a href="#ch3" class="nav-indent">Time Series Analysis</a>
+    <a href="#ch3-datetime" class="nav-indent" style="padding-left:2rem;">Date, datetime &amp; time manipulation</a>
+    <a href="#ch3-trending" class="nav-indent" style="padding-left:2rem;">Trending the data</a>
+    <a href="#ch3-rolling" class="nav-indent" style="padding-left:2rem;">Rolling time windows</a>
+    <a href="#ch3-seasonality" class="nav-indent" style="padding-left:2rem;">Seasonality</a>
+    <a href="#ch3-recap" class="nav-indent" style="padding-left:2rem;">Chapter recap</a>
+  </nav>
+
+  <!-- Main content -->
+  <main id="top">
+    <h1>SQL FOR DATA ANALYSIS</h1>
+    <div class="subtitle">Study Notes · Chapters 1–3 · Foundations, Data Preparation &amp; Time Series Analysis</div>
+
+    <!-- What's inside -->
+    <section id="inside" class="section-anchor">
+      <h2>What's inside</h2>
+      <div class="inside-grid">
+        <a href="#ch1">
+          1 · Analysis with SQL
+          <small>what data analysis is, why SQL, database types</small>
+        </a>
+        <a href="#ch2">
+          2 · Preparing Data for Analysis
+          <small>data types, profiling, cleaning, shaping</small>
+        </a>
+        <a href="#ch3">
+          3 · Time Series Analysis
+          <small>date math, trends, rolling windows, seasonality</small>
+        </a>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER 1 ==================== -->
+    <section id="ch1" class="section-anchor">
+      <h2>Chapter 1 · Analysis with SQL</h2>
+
+      <h3 id="ch1-what-is">What is data analysis?</h3>
+      <p>Data analysis blends computing power with statistical technique to turn raw data into decisions. It is part discovery, part interpretation, and part communication — the goal is usually to improve human or automated decision-making.</p>
+      <ul>
+        <li><strong>Titles &amp; terms:</strong> "data analyst," "data scientist," "BI/analytics," "decision science" all describe overlapping work. This book uses analyst/scientist interchangeably and "BI tools" for reporting/dashboard software.</li>
+        <li><strong>It's not just numbers:</strong> good analysis is driven by curiosity — the "why" behind patterns and anomalies — and needs sound methodology plus persuasive communication to have real impact.</li>
+        <li><strong>Backward-looking, but valuable:</strong> analysis is done on historical data. The past doesn't guarantee the future, but historical patterns still generate strong, actionable estimates.</li>
+      </ul>
+
+      <h3 id="ch1-why-sql">Why SQL?</h3>
+      <h4>What is SQL</h4>
+      <p>SQL = Structured Query Language ("sequel" or "S-Q-L"). It's not a general-purpose language like Python — it only means something once paired with a database. Originated from Edgar Codd's 1960s relational model; commercialized by IBM, Oracle, Microsoft, and others. Standardized by ANSI (1986) and ISO (1987), though every vendor adds its own dialect.</p>
+
+      <h4>Database objects</h4>
+      <ul>
+        <li><strong>Schema</strong> — organizational container for tables, views, functions</li>
+        <li><strong>Table</strong> — rows &amp; columns of data (fields)</li>
+        <li><strong>Index</strong> — structure that speeds up lookups on specific fields</li>
+        <li><strong>View</strong> — a saved query, referenced like a table</li>
+        <li><strong>Function</strong> — reusable stored calculation/procedure</li>
+      </ul>
+
+      <h4>The four SQL sublanguages</h4>
+      <table>
+        <thead><tr><th>Sublanguage</th><th>Purpose</th><th>Key commands</th></tr></thead>
+        <tbody>
+          <tr><td>DQL — Data Query Language</td><td>Querying/reading data (the focus of this book)</td><td>SELECT</td></tr>
+          <tr><td>DDL — Data Definition Language</td><td>Creating &amp; modifying structure, not contents</td><td>CREATE, ALTER, DROP</td></tr>
+          <tr><td>DCL — Data Control Language</td><td>Access control / permissions</td><td>GRANT, REVOKE</td></tr>
+          <tr><td>DML — Data Manipulation Language</td><td>Acting on the data itself</td><td>INSERT, UPDATE, DELETE</td></tr>
+        </tbody>
+      </table>
+
+      <p>Reading SQL across databases is like hearing the same language in a different regional accent: structure is shared, but "dialect" differs (nulls, dates, integer division, case sensitivity). This book uses PostgreSQL.</p>
+
+      <h3 id="ch1-benefits">Benefits of SQL</h3>
+      <ul>
+        <li>Most of the world's data already lives in databases — SQL meets it where it is.</li>
+        <li>De facto standard: spreadsheets, BI tools, Python/R all connect via SQL.</li>
+        <li>A small set of building blocks combines into near-infinite query logic.</li>
+        <li>Relatively easy to learn; skill deepens over time with varied data.</li>
+      </ul>
+
+      <h3 id="ch1-sql-vs">SQL vs. R / Python</h3>
+      <table>
+        <thead><tr><th>Dimension</th><th>SQL</th><th>R / Python</th></tr></thead>
+        <tbody>
+          <tr><td>Where it runs</td><td>On the database server (uses server compute)</td><td>Usually local machine (capped by local resources)</td></tr>
+          <tr><td>Data structure</td><td>Always rows &amp; columns</td><td>Flexible: lists, dicts, data frames</td></tr>
+          <tr><td>Looping</td><td>Implicit only, via aggregation</td><td>Explicit loops supported</td></tr>
+          <tr><td>Statistics / ML</td><td>Basic aggregates only (avg, stdev)</td><td>Rich stats &amp; ML libraries</td></tr>
+          <tr><td>Data source</td><td>Must be in a database</td><td>Files, web, databases — anywhere</td></tr>
+        </tbody>
+      </table>
+      <p>Packages like dbplyr (R) and SQLAlchemy (Python) let those languages call SQL directly — the tools are complementary, not purely competitive.</p>
+
+      <h3 id="ch1-workflow">SQL in the analysis workflow</h3>
+      <p>Analysis always starts with a question, then: locate/store the data → query &amp; analyze → present results. The middle stage (SQL's home turf) has five phases:</p>
+      <ul>
+        <li><strong>Explore</strong> — get familiar with tables &amp; topic</li>
+        <li><strong>Profile</strong> — check distributions &amp; unique values</li>
+        <li><strong>Clean</strong> — fix bad/incomplete data, handle nulls</li>
+        <li><strong>Shape</strong> — arrange into the rows/columns needed</li>
+        <li><strong>Analyze</strong> — look for trends, conclusions, insights</li>
+      </ul>
+      <div class="callout takeaway"><strong>NOTE</strong> ETL vs. ELT: ETL transforms data before loading; ELT loads everything first, then transforms — usually with SQL — after the fact.</div>
+
+      <h3 id="ch1-db-types">Database types</h3>
+      <h4>Row-store (transactional) databases</h4>
+      <p>Optimized for INSERT / UPDATE / DELETE. Examples: MySQL, Postgres, SQL Server, Oracle, Teradata. Data is serialized row-by-row, so reading a whole row is fast but scanning a few columns across many rows is slower.</p>
+      <ul>
+        <li>Usually modeled in third normal form → many narrow tables, heavy use of JOINs; analysis often means denormalizing.</li>
+        <li>Primary key enforces uniqueness; composite/business keys combine columns to identify a row.</li>
+        <li>Indexes speed up lookups/joins but cost storage and slow inserts.</li>
+        <li>Star schema (fact + dimension tables) and its snowflake extension make row-store data more analysis-friendly.</li>
+      </ul>
+
+      <h4>Column-store databases</h4>
+      <p>Store each column's values together — efficient for reading many rows but few columns. Examples: Redshift, Snowflake, Vertica.</p>
+      <ul>
+        <li>Heavy compression: repeated values replaced by small surrogate markers.</li>
+        <li>No primary keys or indexes enforced — duplicates can sneak in; schemas can be flatter/wider for analysis.</li>
+        <li>Updates/deletes are relatively expensive; sorted columns speed up filtered queries.</li>
+        <li>Considered the "gold standard" for fast large-scale analytical queries.</li>
+      </ul>
+
+      <h4>Beyond databases</h4>
+      <ul>
+        <li><strong>Hadoop / HDFS</strong> — distributed file storage for huge, often unstructured data; has grown SQL-like access layers over time.</li>
+        <li><strong>NoSQL</strong> — key-value, document, and graph stores (Cassandra, DynamoDB, Neo4j, etc.) built for low-latency application use, now often SQL-queryable too.</li>
+      </ul>
+      <div class="callout takeaway"><strong>TAKEAWAY</strong> Nearly every new data technology eventually grows a SQL interface — proof that SQL remains the common language of data analysis.</div>
+    </section>
+
+    <!-- ==================== CHAPTER 2 ==================== -->
+    <section id="ch2" class="section-anchor">
+      <h2>Chapter 2 · Preparing Data for Analysis</h2>
+      <p>Analysts commonly spend 50–80% of their time cleaning and wrangling data (NYT, 2014; CrowdFlower, 2016). A living data dictionary — clear field descriptions, valid values, and lineage — speeds this up enormously and is worth building even if one doesn't exist yet.</p>
+
+      <h3 id="ch2-data-types">Types of data</h3>
+      <h4>Database data types</h4>
+      <table>
+        <thead><tr><th>Category</th><th>Types</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>String</td><td>CHAR, VARCHAR, TEXT/BLOB</td><td>CHAR = fixed length, VARCHAR = variable up to a max, TEXT/BLOB for long free text</td></tr>
+          <tr><td>Numeric</td><td>INT/SMALLINT/BIGINT, FLOAT/DOUBLE/DECIMAL</td><td>Integer division can truncate in some DBs (e.g. Postgres)</td></tr>
+          <tr><td>Logical</td><td>BOOLEAN</td><td>TRUE/FALSE; often powers flag fields</td></tr>
+          <tr><td>Datetime</td><td>DATE, DATETIME/TIMESTAMP, TIME</td><td>Watch for timezone-aware vs. naive timestamps</td></tr>
+        </tbody>
+      </table>
+
+      <h4>Conceptual categories</h4>
+      <ul>
+        <li><strong>Structured vs. unstructured vs. semi-structured:</strong> structured data fits a predefined table model (easy for SQL); unstructured data (documents, images, audio) has none; semi-structured (emails, tagged audio files) sits in between and can often be partially parsed into structured fields.</li>
+        <li><strong>Quantitative vs. qualitative:</strong> quantitative = numeric/measurable (price, duration); qualitative = text-based opinions/descriptions, often quantified via keyword counts or sentiment analysis.</li>
+        <li><strong>First-, second-, third-party data:</strong> first-party = generated by your own org's systems; second-party = from SaaS vendors on your behalf (CRM, marketing tools); third-party = purchased/public data, usually less granular.</li>
+        <li><strong>Sparse data:</strong> lots of nulls/rare values relative to the whole. Common with rare events or new features. Handle by grouping infrequent categories, excluding the sparse period, or flagging results as not statistically meaningful.</li>
+      </ul>
+
+      <h3 id="ch2-sql-review">SQL query structure — quick review</h3>
+      <table>
+        <thead><tr><th>Clause</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td>SELECT</td><td>Columns/expressions to return (fields, aggregations, CASE, casts, functions)</td></tr>
+          <tr><td>FROM</td><td>Source tables, views, or subqueries; JOINs connect multiple tables</td></tr>
+          <tr><td>WHERE</td><td>Row-level filters (optional)</td></tr>
+          <tr><td>GROUP BY</td><td>Required with aggregation + non-aggregated fields; by name or position</td></tr>
+        </tbody>
+      </table>
+
+      <h4>JOIN types</h4>
+      <ul>
+        <li><strong>INNER JOIN</strong> — only matching rows in both tables</li>
+        <li><strong>LEFT JOIN</strong> — all of the first table, matches from the second (most common in practice)</li>
+        <li><strong>RIGHT JOIN</strong> — all of the second table, matches from the first</li>
+        <li><strong>FULL OUTER JOIN</strong> — all rows from both tables</li>
+        <li><strong>Cartesian JOIN</strong> — every row matches every row; usually accidental, occasionally intentional (e.g., generating a time series)</li>
+      </ul>
+
+      <div class="callout tip"><strong>TIP — LIMIT &amp; SAMPLING</strong> Use LIMIT (or TOP in SQL Server) while exploring huge tables so you don't hammer the database. For a random sample, filter on the last digits of an ID with MOD() or RIGHT(), e.g. <code>WHERE mod(order_id,100)=6</code> for ~1% of rows. Always remove the LIMIT/sample before running the final analysis.</div>
+
+      <h3 id="ch2-profiling">Profiling data</h3>
+      <p>Profiling is the first step with any new data set: check schemas/tables, sample rows, compare against a data dictionary if one exists, and note how history is represented (snapshots vs. current-state-only replicas).</p>
+
+      <h4>Histograms &amp; frequencies</h4>
+      <pre><code>SELECT fruit, count(*) as quantity
+FROM fruit_inventory
+GROUP BY 1;</code></pre>
+      <p>count(*) counts rows; use COUNT(DISTINCT …) when duplicates are a concern. The same GROUP BY pattern builds histograms on numeric fields (e.g., customer age) or, with a subquery, distributions of an aggregation (e.g., orders per customer).</p>
+
+      <h4>Binning</h4>
+      <p>Groups continuous values into ranges ("bins"). Three common techniques:</p>
+      <ul>
+        <li><strong>CASE statements</strong> — fully custom, business-meaningful bins</li>
+        <li><strong>ROUND(value, n)</strong> — fixed-width bins; negative n rounds to tens/hundreds/etc.</li>
+        <li><strong>LOG(value)</strong> — bins that grow with orders of magnitude (wealth, traffic, earthquake data); undefined for values ≤ 0</li>
+      </ul>
+      <pre><code>SELECT
+  case when order_amount <= 100 then 'up to 100'
+       when order_amount <= 500 then '100 - 500'
+       else '500+' end as amount_bin
+FROM orders
+GROUP BY 1;</code></pre>
+
+      <h4>N-tiles &amp; window functions</h4>
+      <p>Median = 50th percentile; quartiles = 25th/75th; deciles = 10 equal groups; n-tiles generalize to any percentile. These are window functions — they compute across multiple rows via an OVER clause instead of one row at a time.</p>
+      <pre><code>function(field) over (partition by field order by field)</code></pre>
+      <p>PARTITION BY resets the calculation per group (e.g., per customer); ORDER BY controls row sequence for rank-like functions. All major databases support window functions except MySQL before 8.0.2.</p>
+
+      <h3 id="ch2-quality">Data quality checks</h3>
+      <h4>Detecting duplicates</h4>
+      <pre><code>SELECT count(*) FROM (
+  SELECT column_a, column_b, count(*) as records
+  FROM table
+  GROUP BY 1,2
+) x
+WHERE records > 1;</code></pre>
+      <p>Equivalent shortcut with HAVING (filters after aggregation):</p>
+      <pre><code>SELECT column_a, column_b, count(*)
+FROM table
+GROUP BY 1,2
+HAVING count(*) > 1;</code></pre>
+
+      <h4>Removing duplicates</h4>
+      <ul>
+        <li><strong>DISTINCT</strong> — deduplicates the full row</li>
+        <li><strong>GROUP BY without aggregation</strong> — same dedup effect, sometimes clearer for complex logic</li>
+      </ul>
+
+      <h3 id="ch2-cleaning">Data cleaning</h3>
+      <h4>CASE statement cleaning</h4>
+      <p>Standardize inconsistent values, add categorization, or build flags:</p>
+      <pre><code>CASE when gender = 'F' then 'Female'
+     when gender = 'female' then 'Female'
+     when gender = 'femme' then 'Female'
+     else gender
+end as gender_cleaned</code></pre>
+      <ul>
+        <li>Long/changing lists → move to a lookup table joined into the query instead of a huge CASE.</li>
+        <li>Flags/dummy variables: CASE … then 1 else 0 end, often wrapped in MAX() to flatten multi-row entities to one row per entity.</li>
+      </ul>
+
+      <h4>Type conversion &amp; casting</h4>
+      <pre><code>cast(1234 as varchar)   -- or:
+1234::varchar</code></pre>
+      <p>Common uses: converting numbers to strings inside a CASE that also returns text (e.g., "4+"), stripping symbols like "$" with replace() then casting to FLOAT, and truncating a TIMESTAMP to DATE for daily aggregation. to_char / to_number / to_date / to_timestamp give fine control with explicit format strings.</p>
+
+      <h4>Handling nulls</h4>
+      <p>NULL represents missing/unknown/inapplicable data — distinct from zero or an empty string. Nulls propagate: most functions and equality checks return null when given a null input, which can silently break WHERE and aggregate logic.</p>
+      <pre><code>coalesce(num_orders, 0)          -- first non-null argument
+coalesce(address, 'Unknown')
+nullif(6, 6)                     -- returns null when equal, else the first value</code></pre>
+      <div class="callout warning"><strong>WARNING</strong> WHERE my_field &lt;&gt; 'apple' silently drops NULL rows in many databases. Use: WHERE my_field &lt;&gt; 'apple' OR my_field IS NULL.</div>
+
+      <h4>Missing data &amp; imputation</h4>
+      <p>Missing data can stem from optional fields, upstream bugs, tracking changes, orphaned foreign keys, or granularity mismatches. Don't assume it must be filled — absence can itself be a signal. Common fixes:</p>
+      <ul>
+        <li><strong>Constant fill</strong> — CASE … when price is null and item='xyz' then 20 else price end</li>
+        <li><strong>Derived fill</strong> — compute from other columns, e.g. gross_sales - discount as net_sales</li>
+        <li><strong>Fill forward/backward</strong> — LAG()/LEAD() window functions carry a nearby value</li>
+        <li><strong>Granularity fixes</strong> — JOIN to a date dimension to spread annual data into monthly rows</li>
+      </ul>
+
+      <h3 id="ch2-shaping">Shaping data</h3>
+      <p>Shaping = arranging rows/columns into the structure the next tool needs. Two core moves: choosing the right granularity, and flattening (via JOINs or aggregation) down to one row per entity. Output shape depends on the destination — BI tool, spreadsheet, statistics package, or ML model. ML/statistics output generally follows Hadley Wickham's "tidy data": each variable is a column, each observation a row, each value a cell.</p>
+
+      <h4>Pivoting (rows → columns) with CASE</h4>
+      <pre><code>SELECT order_date
+  , sum(case when product = 'shirt' then order_amount else 0 end) as shirts_amount
+  , sum(case when product = 'shoes' then order_amount else 0 end) as shoes_amount
+FROM orders
+GROUP BY 1;</code></pre>
+      <div class="callout tip"><strong>TIP</strong> With SUM, "else 0" avoids nulls. With COUNT/COUNT DISTINCT, omit the ELSE — an ELSE value would be counted and inflate the result.</div>
+
+      <h4>Unpivoting (columns → rows) with UNION ALL</h4>
+      <pre><code>SELECT country, '1980' as year, year_1980 as population FROM country_populations
+UNION ALL
+SELECT country, '1990' as year, year_1990 as population FROM country_populations;</code></pre>
+      <p>UNION removes duplicate rows across the combined queries; UNION ALL keeps everything and is faster — the default choice unless duplicates are a known risk. Some databases (SQL Server, Snowflake) offer built-in PIVOT/UNPIVOT syntax; Postgres offers crosstab() and the unnest() array function as compact alternatives.</p>
+    </section>
+
+    <!-- ==================== CHAPTER 3 ==================== -->
+    <section id="ch3" class="section-anchor">
+      <h2>Chapter 3 · Time Series Analysis</h2>
+      <p>A time series is a sequence of measurements recorded in time order (daily temperature, stock closes, monthly sales). SQL's date/time functions, window functions, and self-joins make it a strong tool for trending, smoothing, and comparing periods — even though, as ever, the past doesn't guarantee the future.</p>
+
+      <h3 id="ch3-datetime">Date, datetime &amp; time manipulation</h3>
+      <h4>Time zones</h4>
+      <ul>
+        <li>UTC is the common database standard — no daylight saving, consistent year-round.</li>
+        <li>Convert with <code>AT TIME ZONE 'zone_name'</code> (or a database-specific convert_timezone/convert_tz).</li>
+        <li>Always confirm what zone raw timestamps were recorded in before combining sources.</li>
+      </ul>
+
+      <h4>Current date/time &amp; formatting functions</h4>
+      <pre><code>current_date                 -- current date
+current_timestamp, now()     -- current date + time
+date_trunc('month', ts)      -- reduce precision, e.g. to first of month
+date_part('day', ts)         -- extract a part as a float
+extract('day' from ts)       -- equivalent to date_part
+to_char(ts, 'Month')         -- format as text</code></pre>
+      <p>Assemble a date from parts with make_date(year, month, day), or by concatenating and casting: <code>to_date(concat(y,'-',m,'-',d), 'yyyy-mm-dd')</code>.</p>
+
+      <h4>Date math</h4>
+      <pre><code>date('2020-06-30') - date('2020-05-31')                 -- 30 (days, integer)
+datediff('month', date('2020-01-01'), date('2020-06-30')) -- 5
+date('2020-06-01') + interval '7 days'                    -- add/subtract via INTERVAL</code></pre>
+      <p>Subtracting dates returns a day count directly; adding requires an INTERVAL (or a dedicated date_add/dateadd function). Postgres's age() returns a full interval ("5 months 29 days") that date_part() can then decompose.</p>
+
+      <h4>Joining data across sources</h4>
+      <p>Watch for mismatched time zones, client-vs-server clock drift, and event-time vs. arrival-time timestamps (especially with mobile/offline data). A BETWEEN window with date math is a common fix for near-miss timestamp alignment, e.g. matching an action a few minutes before an assignment timestamp.</p>
+
+      <h3 id="ch3-trending">Trending the data</h3>
+      <p>A trend shows the direction of a series over time — up, down, flat, or noisy. Aggregating to a coarser grain (e.g., monthly → yearly) is often the simplest way to reveal the underlying pattern beneath the noise.</p>
+      <pre><code>SELECT date_part('year', sales_month) as sales_year, sum(sales) as sales
+FROM retail_sales
+WHERE kind_of_business = 'Retail and food services sales, total'
+GROUP BY 1;</code></pre>
+
+      <h4>Percent of total</h4>
+      <p>Compares each part's contribution to a whole, calculated with a self-JOIN or, more simply, a window function:</p>
+      <pre><code>SELECT sales_month, kind_of_business, sales
+  , sales * 100 / sum(sales) over (partition by sales_month) as pct_total
+FROM retail_sales
+WHERE kind_of_business in ('Men''s clothing stores','Women''s clothing stores');</code></pre>
+
+      <h4>Indexing to a base period</h4>
+      <p>Tracks percent change relative to a fixed starting point (like the CPI). FIRST_VALUE() over an ORDER BY grabs the base-period value for every row:</p>
+      <pre><code>SELECT sales_year, sales
+  , (sales / first_value(sales) over (order by sales_year) - 1) * 100 as pct_from_index
+FROM ( SELECT date_part('year',sales_month) as sales_year, sum(sales) as sales
+       FROM retail_sales WHERE kind_of_business = 'Women''s clothing stores'
+       GROUP BY 1 ) a;</code></pre>
+      <div class="callout warning"><strong>WARNING</strong> Guard division operations (sales / index_sales) against a zero denominator — most databases error on division by zero.</div>
+
+      <h3 id="ch3-rolling">Rolling time windows</h3>
+      <p>Smooth noisy series by averaging (or summing/counting/min/max) over a moving window — e.g., trailing twelve months (TTM), last twelve months (LTM), year-to-date (YTD). Three design choices: window size, aggregate function, and partitioning/grouping.</p>
+
+      <h4>Self-JOIN approach</h4>
+      <pre><code>SELECT a.sales_month, avg(b.sales) as moving_avg, count(b.sales) as records
+FROM retail_sales a
+JOIN retail_sales b
+  ON a.kind_of_business = b.kind_of_business
+ AND b.sales_month between a.sales_month - interval '11 months' and a.sales_month
+WHERE a.kind_of_business = 'Women''s clothing stores'
+GROUP BY 1;</code></pre>
+
+      <h4>Window function approach (equivalent, more compact)</h4>
+      <pre><code>SELECT sales_month,
+  avg(sales) over (order by sales_month rows between 11 preceding and current row) as moving_avg
+FROM retail_sales
+WHERE kind_of_business = 'Women''s clothing stores';</code></pre>
+      <p>The frame clause — <code>ROWS | RANGE | GROUPS BETWEEN frame_start AND frame_end</code> — controls exactly which rows enter the window (UNBOUNDED PRECEDING, an offset, CURRENT ROW, or FOLLOWING).</p>
+
+      <h4>Sparse data &amp; the date dimension</h4>
+      <p>When not every period has a row (seasonal products, intermittent purchases), a self-JOIN/window function will silently skip missing months. A date dimension — a static one-row-per-day table — JOINed in guarantees a row for every period regardless of whether the underlying data has one.</p>
+
+      <h4>Cumulative values (YTD, QTD, MTD)</h4>
+      <p>Like rolling windows but the window grows from a fixed start instead of staying a fixed size. A window function with PARTITION BY year and an ORDER BY date gives a running total that resets each year:</p>
+      <pre><code>sum(sales) over (partition by date_part('year', sales_month) order by sales_month) as sales_ytd</code></pre>
+
+      <h3 id="ch3-seasonality">Seasonality</h3>
+      <p>Recurring patterns tied to a calendar cycle — day of week, time of day, month, or season. Detect it by graphing at multiple aggregation levels and applying domain knowledge (e.g., jewelry stores spike every December; bookstores peak in August and December/January; groceries show comparatively little monthly seasonality).</p>
+
+      <h4>Period-over-period: YoY / MoM</h4>
+      <p>Uses LAG() to compare a value to the previous row in a series:</p>
+      <pre><code>SELECT sales_month, sales,
+  (sales / lag(sales) over (partition by kind_of_business order by sales_month) - 1) * 100 as pct_growth
+FROM retail_sales
+WHERE kind_of_business = 'Book stores';</code></pre>
+      <p>LEAD() works the same way but looks forward; reversing ORDER BY to DESC turns LAG into an effective LEAD.</p>
+
+      <h4>Same month vs. last year</h4>
+      <p>Partitioning by the month number (instead of the whole series) makes LAG() jump back exactly one year within the same calendar month — a clean way to strip out seasonality:</p>
+      <pre><code>SELECT sales_month, sales,
+  (sales / lag(sales) over (partition by date_part('month',sales_month) order by sales_month) - 1) * 100 as pct_diff
+FROM retail_sales
+WHERE kind_of_business = 'Book stores';</code></pre>
+
+      <h4>Comparing to multiple prior periods</h4>
+      <p>A single prior period can itself be unusual (holiday, outage, weather event). Averaging several comparable prior periods smooths this out — either with several LAG(sales, n) calls averaged together, or a single AVG() window function with an explicit frame:</p>
+      <pre><code>SELECT sales_month, sales,
+  sales / avg(sales) over (
+    partition by date_part('month',sales_month)
+    order by sales_month
+    rows between 3 preceding and 1 preceding
+  ) as pct_of_prev_3
+FROM retail_sales
+WHERE kind_of_business = 'Book stores';</code></pre>
+
+      <h3 id="ch3-recap">Chapter recap</h3>
+      <ul>
+        <li>Standardize on one time zone (usually UTC) before combining sources.</li>
+        <li>Aggregate to a coarser grain or apply a rolling window to smooth noisy series.</li>
+        <li>LAG()/LEAD() plus smart PARTITION BY choices unlock YoY/MoM and seasonality-adjusted comparisons.</li>
+        <li>A date dimension keeps rolling/cumulative calculations correct when the source data has gaps.</li>
+      </ul>
+      <p><strong>Next:</strong> cohort analysis — extending these time-series techniques to track groups of users or customers over their lifecycle.</p>
+    </section>
+
+    <footer>
+      SQL for Data Analysis — Study Notes &bull; All content preserved verbatim.
+    </footer>
+  </main>
+
+  <script>
+    (function() {
+      // --- Mobile menu toggle ---
+      const toggle = document.getElementById('menuToggle');
+      const nav = document.getElementById('navbar');
+      toggle.addEventListener('click', function(e) {
+        e.stopPropagation();
+        nav.classList.toggle('open');
+      });
+      // Close on link click (mobile)
+      nav.querySelectorAll('a').forEach(link => {
+        link.addEventListener('click', function() {
+          if (window.innerWidth <= 820) {
+            nav.classList.remove('open');
+          }
+        });
+      });
+      // Close on outside click (mobile)
+      document.addEventListener('click', function(e) {
+        if (window.innerWidth <= 820) {
+          if (!nav.contains(e.target) && e.target !== toggle) {
+            nav.classList.remove('open');
+          }
+        }
+      });
+
+      // --- Scrollspy: highlight active nav item ---
+      const sections = document.querySelectorAll('.section-anchor');
+      const navLinks = nav.querySelectorAll('a');
+
+      function updateActive() {
+        let currentId = '';
+        const scrollPos = window.scrollY + 100; // offset for header
+
+        sections.forEach(section => {
+          const sectionTop = section.offsetTop;
+          const sectionHeight = section.offsetHeight;
+          if (scrollPos >= sectionTop && scrollPos < sectionTop + sectionHeight) {
+            currentId = section.getAttribute('id');
+          }
+        });
+
+        navLinks.forEach(link => {
+          link.classList.remove('active');
+          if (link.getAttribute('href') === '#' + currentId) {
+            link.classList.add('active');
+          }
+        });
+      }
+
+      window.addEventListener('scroll', updateActive);
+      window.addEventListener('load', updateActive);
+    })();
+  </script>
+</body>
+</html>
